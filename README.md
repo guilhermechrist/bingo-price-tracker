@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Monitor de Preços - Bingo
 
-## Getting Started
+Site simples para acompanhar o histórico de preço dos produtos que vocês querem comprar com o dinheiro do bingo.
 
-First, run the development server:
+## Rodando localmente
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Acesse http://localhost:3000 — login padrão está em `.env` (`APP_USERNAME` / `APP_PASSWORD`). **Troque a senha** editando o `.env`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Como funciona
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Adicionar produto**: cole o link da página do produto, e opcionalmente já preencha nome, valor atual e preço alvo. O site também tenta ler o preço automaticamente (via dados estruturados que a maioria das lojas expõe para o Google), mas muitos sites bloqueiam esse acesso automatizado (Amazon, Mercado Livre, Magazine Luiza, Casas Bahia) — nesses casos, edite o nome/preço manualmente pelo ✎ no card.
+- **Preço alvo**: defina o preço que vocês consideram bom. Quando o preço (automático ou editado manualmente) chegar nesse valor ou menos, o produto ganha um aviso "🎯 Chegou no preço alvo!".
+- **Marcar como comprado**: quando comprar um produto, marque-o como comprado — ele para de ser checado automaticamente e fica visualmente destacado como concluído.
+- **Checagem automática**: precisa de um agendador externo batendo em `/api/cron/check-prices?secret=SEU_CRON_SECRET` periodicamente (ver seção abaixo).
 
-## Learn More
+## Checagem automática de preços (cron externo)
 
-To learn more about Next.js, take a look at the following resources:
+Como o site fica hospedado numa plataforma que não tem um "robô" rodando o tempo todo por conta própria, usamos um serviço externo gratuito pra "cutucar" o site de tempos em tempos:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Crie uma conta em https://cron-job.org (grátis)
+2. Crie um novo cron job apontando para:
+   `https://SEU-DOMINIO/api/cron/check-prices?secret=SEU_CRON_SECRET`
+3. Defina o intervalo (ex: a cada 4-6 horas)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+O valor de `SEU_CRON_SECRET` é o mesmo definido em `CRON_SECRET` no `.env` de produção.
 
-## Deploy on Vercel
+## Deploy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Ainda não hospedado. Quando formos publicar, o plano é:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Hospedar em uma plataforma com camada gratuita, e trocar o banco local (SQLite) por um banco Postgres gratuito (ex: Neon/Supabase), já que hospedagens desse tipo não guardam arquivos entre execuções.
+- Configurar as variáveis de ambiente (`.env`) na plataforma escolhida.
+- Configurar o cron externo apontando pro domínio final.
+
+## Estrutura do projeto
+
+- `src/app/page.tsx` — dashboard (lista de produtos)
+- `src/app/login/` — tela de login
+- `src/app/actions.ts` — ações do servidor (login, adicionar/remover produto, etc)
+- `src/app/api/cron/check-prices/route.ts` — endpoint chamado pelo cron externo
+- `src/lib/scraper.ts` — leitura do preço a partir do link do produto
+- `src/proxy.ts` — protege as páginas exigindo login
+- `prisma/schema.prisma` — modelo do banco de dados
