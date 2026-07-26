@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/db";
-import { logoutAction } from "@/app/actions";
+import { logoutAction, checkNowAction } from "@/app/actions";
 import { AddProductForm } from "@/components/add-product-form";
 import { ProductCard } from "@/components/product-card";
+import { CheckNowButton } from "@/components/check-now-button";
 
 export const dynamic = "force-dynamic";
 
@@ -73,6 +74,7 @@ export default async function DashboardPage() {
             </span>
           )}
         </h2>
+        <CheckNowButton action={checkNowAction} />
       </section>
 
       {products.length === 0 ? (

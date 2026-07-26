@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { createSession, destroySession, requireSession, verifyCredentials } from "@/lib/auth";
 import { scrapeProduct } from "@/lib/scraper";
+import { checkAllProducts } from "@/lib/price-check";
 
 export async function loginAction(formData: FormData) {
   const username = String(formData.get("username") ?? "");
@@ -135,5 +136,11 @@ export async function updateTargetPriceAction(formData: FormData) {
     data: { targetPrice: targetPrice != null && !Number.isNaN(targetPrice) ? targetPrice : null },
   });
 
+  revalidatePath("/");
+}
+
+export async function checkNowAction() {
+  await requireSession();
+  await checkAllProducts();
   revalidatePath("/");
 }
